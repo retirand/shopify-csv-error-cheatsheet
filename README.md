@@ -1,58 +1,69 @@
 # Shopify Product CSV Import Error Cheat Sheet
 
-Find the error Shopify showed, then apply the two-step fix. Each entry lists the message, why it happens, and what to change in the file.
+**Shopify says the variant already exists?** Two rows can share the same product handle and option values even when their SKUs differ.
 
-To scan a file before you import it, use the free [Shopify CSV Import Error Checker](https://csv-import-checker.apps.grok.bot). Your file stays 100% in the browser. Nothing is uploaded to a server.
+**Fictional example** · The supplier sheet confirms SKU `002` is Blue/L. Correct its size in a copy and keep both identifiers intact.
+
+| Product handle | SKU | Before | After checking the supplier sheet |
+| --- | --- | --- | --- |
+| tee | `001` | Blue / M | Blue / M |
+| tee | `002` | Blue / M | Blue / L |
+
+Recheck the file in your browser with our [free Shopify CSV checker](https://saturn-csv.marinecacao512.chatgpt.site/?from=guide). The file stays on your device.
+
+Find your error below. Work on a copy of a fresh export and keep the original. Don't sort the rows. Sorting can separate products from their images.
+
+Before importing, review the changes. Leave **Overwrite products with matching handles** off unless you intend to update existing products. With it off, Shopify skips matching products. With it on, blank cells can erase saved values.
 
 ## 1. Invalid CSV Header: Missing headers Title
 
-**Exact error:** `Invalid CSV Header: Missing headers Title` (also shown as `Invalid CSV Header: Missing headers: Title`, and `Invalid CSV Header: Missing headers Handle`)
+**Example message:** `Invalid CSV Header: Missing headers Title` (also shown as `Invalid CSV Header: Missing headers: Title`, and `Invalid CSV Header: Missing headers Handle`)
 
-**Why it happens:** Shopify cannot find a required column name on the first row. The header may be renamed, misspelled, or preceded by a hidden byte order mark, or the file may use semicolons so the whole header row is read as one column.
+**Why it happens:** Shopify can't find a required header. A misspelling or the wrong column separator can cause this.
 
 **2-step fix:**
-1. Open the file in a text editor and compare row 1 with Shopify's product CSV headers. `Title` and `Handle` must match exactly, with no extra spaces. If the columns are separated by semicolons, open the file in Google Sheets and download it again as a comma-separated CSV.
-2. In Excel, use Save As and choose CSV UTF-8 (Comma delimited). If the error still names Handle, re-save from Google Sheets so a byte order mark is not left in front of the first header, then import again.
+1. Compare row 1 with a fresh Shopify export. New products need `Title`. Updates and products with variants also need `URL handle` (called `Handle` in older templates). Keep any option columns your variant data depends on.
+2. Match the spelling and case in your template. Save a UTF-8 CSV with commas between columns, then reopen the copy to check the headers.
 
 ## 2. Validation failed: The variant already exists
 
-**Exact error:** `Validation failed: The variant '...' already exists` (often `Validation failed: The variant 'Default Title' already exists`) and `Validation failed: Option value already exists`
+**Example message:** `Validation failed: The variant '...' already exists` (often `Validation failed: The variant 'Default Title' already exists`) and `Validation failed: Option value already exists`
 
-**Why it happens:** Two rows for the same product describe the same variant. This happens when option values are blank, so Shopify treats each row as `Default Title`, or when two rows repeat the same option combination, such as two Medium / Black rows.
+**Why it happens:** Two variants of the same product can share one value, like Medium, but their full combinations must differ. The same product might also appear twice in the file.
 
 **2-step fix:**
-1. Sort the sheet by `Handle`. For every product with more than one row, fill `Option1 Name` on the first row and give each variant row a distinct `Option1 Value` (and `Option2 Value` if the product has a second option).
-2. Remove or correct any row that repeats the same option combination under the same handle. A product with no variants should have only one row, with `Option1 Name` set to `Title` and `Option1 Value` set to `Default Title`.
+1. Find every row with that product's handle. Compare the full set of options for each variant, such as Medium / Black and Medium / Blue. Skip rows used only for images.
+2. Check any repeated combination against your catalog. Restore missing details from the source. If two rows still look identical, confirm what each represents before removing anything.
 
 ## 3. Validation failed: Option value provided for unknown options
 
-**Exact error:** `Validation failed: Option value provided for unknown options`
+**Example message:** `Validation failed: Option value provided for unknown options`
 
-**Why it happens:** A row has an option value, but the matching option name was never declared on the first row of that product. A common case is `Option2 Value` filled in while `Option2 Name` is blank on the product's first row.
+**Why it happens:** An option value might have no matching name. For example, `Option2 value` might contain Blue while `Option2 name` is missing from the product's first row.
 
 **2-step fix:**
-1. Go to the first row of the handle. Enter every option name the product uses, such as `Size` in `Option1 Name` and `Color` in `Option2 Name`.
-2. On each variant row, fill the matching value for every option name, and clear any option value that has no option name. Leave `Option2` and `Option3` blank when the product does not use them.
+1. Compare the first product row with the original catalog. Check that each option name, such as Size or Color, is in the correct position.
+2. Match each variant's values to those names in the same order. Leave image-only rows alone. Changing existing option values can replace variant IDs and break connected apps.
 
 ## 4. Validation failed: Title can't be blank
 
-**Exact error:** `Validation failed: Title can't be blank`
+**Example message:** `Validation failed: Title can't be blank`
 
-**Why it happens:** Shopify treats the first row of each handle as the product, and that row needs a `Title`. A typo in `Handle`, a different spelling, or variant rows separated from their product makes a later row look like a new product with no title.
+**Why it happens:** A product's first row might be missing its title, or a mistyped handle might make a later row look like a separate product.
 
 **2-step fix:**
-1. Sort by `Handle` so every row for one product sits together. Make the handle identical on those rows: lowercase, words joined by hyphens, no spaces.
-2. Put the product `Title` on the first row of each handle. Leave `Title` blank on the extra variant rows under that same handle, then import again.
+1. Locate the product's first row in the original export. Check the handle on each related row against that export.
+2. Restore the title on the first product row from your catalog. Leave the title blank on additional variant and image rows.
 
 ## 5. Validation failed: Price is not a number
 
-**Exact error:** `Validation failed: Price is not a number`
+**Example message:** `Validation failed: Price is not a number`
 
-**Why it happens:** `Variant Price` contains something other than a plain number. Currency symbols, currency codes, thousands separators, and spaces are the usual causes, such as `$129.00`, `USD 129.00`, or `1,250.00`.
+**Why it happens:** The price field might contain a currency symbol, a currency code or a thousands separator.
 
 **2-step fix:**
-1. In Excel or Google Sheets, select the `Variant Price` column and remove `$`, currency codes, commas, and spaces. Find and replace works for a single symbol.
-2. Format the column as a number with two decimal places, so the cell reads `129.00` or `1250.00`. Apply the same cleanup to `Variant Compare At Price`, and leave that column blank if the item is not on sale.
+1. Check the amount, currency and decimal separator against your source. Removing the comma from a decimal price like `12,50` would change the amount to `1250`.
+2. Enter the verified amount in `Price` (older files use `Variant Price`) as a plain number such as `12.50`. Check any compare-at price separately. Avoid replacing punctuation across the column.
 
 ## 6. Validation failed: Compare at price must be greater than price
 
@@ -131,7 +142,7 @@ To scan a file before you import it, use the free [Shopify CSV Import Error Chec
 **Why it happens:** A SKU was copied down a column, reused across sizes or colors, or left identical after a product was duplicated. Each variant needs its own SKU.
 
 **2-step fix:**
-1. In Excel or Google Sheets, select the `Variant SKU` column and use conditional formatting to highlight duplicate values. You can also sort by `Variant SKU` so matching values sit together.
+1. In Excel or Google Sheets, select the `Variant SKU` column and use conditional formatting to highlight duplicate values.
 2. Give each variant a unique SKU. Leave a SKU blank only if you do not use SKUs, and do not copy one SKU onto another variant.
 
 ## 14. Booleans that are not TRUE or FALSE, and semicolon-separated tags
